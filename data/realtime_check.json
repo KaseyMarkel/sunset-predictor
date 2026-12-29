@@ -1,0 +1,20 @@
+{
+ "evenings": 3554,
+ "rated": 145,
+ "archived inputs": {
+  "r_human": 0.632,
+  "interval": [
+   0.497,
+   0.731
+  ],
+  "r_score": 0.678
+ },
+ "real-time inputs": {
+  "r_human": 0.617,
+  "interval": [
+   0.485,
+   0.715
+  ],
+  "r_score": 0.65
+ }
+}

@@ -10,7 +10,7 @@ look about an hour ahead, and checks itself against webcams and one person's 1-1
 seen any evening from those weeks. Images: HPWREN, UC San Diego (CC BY-NC 4.0).*
 
 - On weeks it never saw, the forecast correlates with human ratings at **r = 0.63** (95% interval 0.52-0.73).
-  The previous version's hand-tuned formula manages 0.23.
+  The previous version's hand-tuned formula manages 0.23. Replayed with only the forecast available before sunset, it holds at 0.62.
 - In the top fifth of forecasts, 21 of 29 evenings were rated 5 or better. In the bottom fifth, 3 of 29 were.
 - Looking **along the sun's path**, not just overhead, is what helps most.
 - It is cautious: it rarely forecasts above 6, so read the percentile as well as the score.
@@ -49,6 +49,10 @@ Whole weeks are held out for every camera at once, with a two-day buffer, becaus
 ![](figures/forecast_vs_human.png)
 *Figure 4. Each held-out evening. The order is useful; the range is squeezed towards the middle.*
 
+**Replay with real-time inputs.** The archived forecasts above are fresher than anything available before sunset. Swapping in
+the HRRR run started about three hours before sunset, which the bot could really have had, gives r = 0.62 (0.49-0.72) on the
+same evenings. Rain, wind and aerosols were not swapped.
+
 ## 4. The bot
 
 A Telegram bot sends the forecast an hour before sunset and asks for a rating afterwards. Commands: `/now`,
@@ -58,7 +62,6 @@ user's taste. Outside the area covered by GOES-18 it uses the forecast-only mode
 ## Caveats
 
 - One rater, one season, one region. Ninety dates is a small number of independent weather situations.
-- The archived forecasts are stitched from very recent model runs, so real skill an hour ahead may be a little lower.
 - Several scorer and feature variants were compared on the same ratings, so the headline may be slightly optimistic.
 - HPWREN frames expire after about 90 days, so raw images can't be downloaded again later. Derived tables are committed.
 

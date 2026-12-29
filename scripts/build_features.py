@@ -5,14 +5,12 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import pandas as pd
 
-from sunset import goes, weather
+from sunset import features, weather
 from sunset.geometry import ray_points
 from sunset.harvest import sunset_utc
 
-LEAD = dt.timedelta(minutes=75)  # satellite data must exist this long before sunset
 cams = json.load(open("data/cameras.json"))
 today = dt.datetime.now(ZoneInfo("America/Los_Angeles")).date()
 days = [today - dt.timedelta(days=k) for k in range(91, 1, -1)]
@@ -28,12 +26,7 @@ def hrrr(cam):
                            weather.CLOUD_VARS + weather.LOCAL_VARS, models="gfs_hrrr")
         for d in block:
             ss = sunset_utc(cam["lat"], cam["lon"], d)
-            row = {"cam": cam["cam"], "date": d}
-            for (km, *_), f in zip(pts, fr):
-                v = weather.at(f, ss)
-                row |= {f"{k}_{km}": v[k] for k in weather.CLOUD_VARS}
-                if km == 0:
-                    row |= {k: v[k] for k in weather.LOCAL_VARS}
+            row = {"cam": cam["cam"], "date": d, **features.forecast_row(pts, fr, ss)}
             rows.append(row)
     return rows
 
@@ -46,28 +39,12 @@ def air(cam):
 def sat(d):
     # one scan per day, taken before the earliest camera's cut-off
     ss = {c["cam"]: sunset_utc(c["lat"], c["lon"], d) for c in cams}
-    cut = min(ss.values()) - LEAD
-    grids = {}
-    for p in goes.PRODUCTS:
-        k = goes.latest_key(p, cut)
-        if k:
-            grids[p] = goes.load(p, k)
+    cut = min(ss.values()) - features.SAT_LEAD
+    grids = features.satellite_grids(cut)
     rows = []
     for c in cams:
-        row = {"cam": c["cam"], "date": d}
-        for km, la, lo in ray_points(c["lat"], c["lon"], ss[c["cam"]]):
-            if "ACHAC" in grids:
-                w = goes.window(grids["ACHAC"], la, lo) / 1000
-                row[f"sat_top_{km}"] = np.nanmean(w) if np.isfinite(w).any() else 0.0
-            if "ACTPC" in grids:  # 0 clear, 1 water, 2 supercooled, 3 mixed, 4 ice
-                w = goes.window(grids["ACTPC"], la, lo)
-                w = w[np.isfinite(w)]
-                row[f"sat_cloud_{km}"] = np.mean((w >= 1) & (w <= 4)) if w.size else np.nan
-                row[f"sat_ice_{km}"] = np.mean(w == 4) if w.size else np.nan
-            if "CODC" in grids:
-                w = goes.window(grids["CODC"], la, lo)
-                row[f"sat_cod_{km}"] = np.nanmean(np.log1p(w)) if np.isfinite(w).any() else 0.0
-        rows.append(row)
+        pts = ray_points(c["lat"], c["lon"], ss[c["cam"]])
+        rows.append({"cam": c["cam"], "date": d, **features.satellite_row(pts, grids)})
     return rows
 
 

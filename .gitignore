@@ -1,0 +1,9 @@
+# raw imagery, state and secrets never go in this public repo
+data/raw/
+data/private/
+*.db
+.env
+__pycache__/
+.venv/
+.DS_Store
+*.log

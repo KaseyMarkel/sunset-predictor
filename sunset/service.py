@@ -80,8 +80,8 @@ def forecast(lat, lon, ss, now=None) -> dict:
     kind = MODEL["use"] if all(c in X and X[c].notna().all() for c in FEATURES[MODEL["use"]]) else "forecast"
     raw = float(MODEL[kind].predict(X[FEATURES[kind]].fillna(-1))[0])
     pct = float((MODEL["oof"] < raw).mean() * 100)
-    return {"score": float(MODEL["to_rating"](raw)) if callable(MODEL["to_rating"]) else raw + MODEL["to_rating"],
-            "percentile": pct, "why": explain(X.iloc[0])}
+    return {"score": raw,
+            "percentile": pct, "why": explain(X.iloc[0], pct)}
 
 
 class Handler(BaseHTTPRequestHandler):

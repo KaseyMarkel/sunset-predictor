@@ -8,8 +8,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 PAGE = Path("data/private/rate.html")
-OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "data/hpwren_ratings.csv")
-PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OUT = Path(ARGS[0] if ARGS else "data/hpwren_ratings.csv")
+PORT = int(ARGS[1]) if len(ARGS) > 1 else 8765
 html = PAGE.read_text()
 items = [(d["cam"], d["date"]) for d in json.loads(re.search(r"const D=(\[.*?\]);let R=", html, re.S)[1])]
 

@@ -30,3 +30,20 @@ def test_refuses_recent_frames(tmp_path):
             raise AssertionError("must not touch the network for <24h data")
     today = dt.datetime.now(h.PACIFIC).date()
     assert h.harvest_day(Boom(), {"cam": "x", "lat": 33.0, "lon": -117.0}, today, tmp_path) == []
+
+
+def test_outage_is_retried_next_run(tmp_path):
+    class Down:
+        def get(self, url):
+            return None
+    day = dt.datetime.now(h.PACIFIC).date() - dt.timedelta(days=5)
+    assert h.harvest_day(Down(), {"cam": "x", "lat": 33.0, "lon": -117.0}, day, tmp_path) == []
+    assert not list(tmp_path.glob("x/*.json"))
+
+
+def test_merge_keeps_old_frames_without_duplicates(tmp_path):
+    f = tmp_path / "frames.csv"
+    f.write_text("cam,date,offset_min,epoch,sunset_epoch,file\nx,2026-10-01,5,1,1,a\nx,2026-12-01,5,2,2,b\n")
+    new = [{"cam": "x", "date": d, "offset_min": 5, "epoch": 2, "sunset_epoch": 2, "file": n}
+           for d, n in (("2026-12-01", "b"), ("2026-12-08", "c"))]
+    assert [r["file"] for r in h.merge(f, new)] == ["a", "b", "c"]

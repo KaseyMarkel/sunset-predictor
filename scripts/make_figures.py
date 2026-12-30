@@ -28,23 +28,66 @@ ax.set_xlabel("Correlation with human ratings (line: 95% interval)")
 fig.tight_layout()
 fig.savefig("figures/skill.png")
 
-h = P.dropna(subset=["human"])
-fig, ax = plt.subplots(figsize=(5, 4.2))
-j = np.random.default_rng(0).uniform(-.12, .12, len(h))
-ax.scatter(h.pred_all, h.human + j, s=34, color=BLUE, alpha=.65, edgecolor="white", lw=.8)
-ax.plot([1, 10], [1, 10], color=GREY, lw=1, zorder=0)
-ax.text(8.2, 8.6, "perfect", color=MUTED, rotation=40)
-ax.set(xlim=(1, 10), ylim=(.6, 10.4), xlabel="Forecast (from weeks the model never saw)", ylabel="Human rating")
+# Of the evenings in each fifth of the forecasts, how many did the human rate 5 or better?
+h = P.dropna(subset=["human"]).sort_values("pred_all")
+fifths = [h.iloc[i * len(h) // 5:(i + 1) * len(h) // 5] for i in range(5)]
+fig, ax = plt.subplots(figsize=(7.6, 3))
+for i, g in enumerate(fifths):
+    good = int((g.human >= 5).sum())
+    ax.bar(i, 100 * good / len(g), .62, color=BLUE if i == 4 else GREY)
+    ax.text(i, 100 * good / len(g) + 2, f"{good} of {len(g)}", ha="center")
+ax.set_xticks(range(5), ["Lowest\nforecasts", "", "Middle", "", "Highest\nforecasts"], color=INK)
+ax.set(ylim=(0, 100), ylabel="% rated 5 or better")
 fig.tight_layout()
-fig.savefig("figures/forecast_vs_human.png")
+fig.savefig("figures/fifths.png")
 
-c = pd.read_csv("data/labeller_cv.csv")
-fig, ax = plt.subplots(figsize=(5, 4.2))
-ax.scatter(c.cv_score, c.rating + np.random.default_rng(1).uniform(-.12, .12, len(c)), s=34, color=BLUE, alpha=.65, edgecolor="white", lw=.8)
-ax.plot([1, 10], [1, 10], color=GREY, lw=1, zorder=0)
-ax.set(xlim=(1, 10), ylim=(.6, 10.4), xlabel="Automatic image score (held-out dates)", ylabel="Human rating")
+# Canvas and gate: height above the ground of light that lights a 10 km cloud at sunset, on a round Earth
+x = np.linspace(0, 430, 300)
+D = (2 * 6371 * 10) ** .5  # distance to where that light grazes the ground, about 357 km
+ray = (x - D) ** 2 / (2 * 6371)
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.3), sharey=True)
+for ax, blocked in zip(axes, (False, True)):
+    lit = x >= 335 if blocked else x >= 0
+    ax.plot(x[lit], ray[lit], color="#eb6834", lw=2.5)
+    if blocked:
+        ax.plot(x[~lit], ray[~lit], color=GREY, lw=1.5, ls=":")
+        ax.add_patch(plt.matplotlib.patches.FancyBboxPatch((262, .08), 70, 1.5, boxstyle="round,pad=0,rounding_size=.6", color="#8a8983"))
+        ax.text(297, 1.9, "low cloud blocks\nthe light", ha="center", va="bottom")
+    else:
+        ax.text(215, 3.1, "sunlight", color=INK, ha="center")
+    ax.add_patch(plt.matplotlib.patches.FancyBboxPatch((-38, 9.7), 85, 1.1, boxstyle="round,pad=0,rounding_size=.5",
+                                                       color="#8a8983" if blocked else "#eb6834"))
+    ax.text(58, 10.2, "high cloud stays grey" if blocked else "high cloud glows", va="center", ha="right")
+    ax.plot(0, .35, "o", color=INK, ms=7)
+    ax.text(9, .55, "you", va="bottom")
+    ax.axhline(0, color=INK, lw=1.5)
+    ax.set(xlim=(440, -45), ylim=(-.05, 12), xlabel="Distance towards the sunset (km)")
+    ax.set_title("Gate shut: dull" if blocked else "Gate open: vivid", loc="left", fontsize=11)
+axes[0].set_ylabel("Height above ground (km)")
 fig.tight_layout()
-fig.savefig("figures/labeller.png")
+fig.savefig("figures/canvas_gate.png")
+
+# How the pieces fit together
+fig, ax = plt.subplots(figsize=(10, 2.9))
+ax.set(xlim=(0, 100), ylim=(0, 30))
+ax.axis("off")
+def box(x0, y0, text, w=20, blue=False):
+    ax.add_patch(plt.matplotlib.patches.FancyBboxPatch((x0, y0), w, 9, boxstyle="round,pad=0,rounding_size=1.2",
+                                                       fc="#e3eefb" if blue else "#f3f2ee", ec=BLUE if blue else GREY))
+    ax.text(x0 + w / 2, y0 + 4.5, text, ha="center", va="center", fontsize=9.5)
+def arrow(x0, y0, x1, y1):
+    ax.annotate("", (x1, y1), (x0, y0), arrowprops={"arrowstyle": "->", "color": MUTED, "lw": 1.3})
+box(0, 18, "One person rates\n150 webcam sunsets")
+box(27, 18, "Computer learns\nto rate photos")
+box(54, 18, "It rates about\n3,600 evenings")
+box(27, 2, "Weather and satellite\ndata for those evenings", w=24)
+box(80, 10, "Forecaster learns which\nweather gives high scores", w=20, blue=True)
+arrow(20.5, 22.5, 26.5, 22.5)
+arrow(47.5, 22.5, 53.5, 22.5)
+arrow(74.5, 21, 79.5, 16.5)
+arrow(51.5, 7, 79.5, 12.5)
+fig.tight_layout()
+fig.savefig("figures/how_it_learns.png")
 
 # What the forecast's best and worst evenings actually looked like: chosen by forecast alone, one per date
 S = P.sort_values("pred_all", ascending=False)

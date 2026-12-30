@@ -1,83 +1,87 @@
-# Can you forecast a beautiful sunset?
+# Will tonight's sunset be beautiful?
 
-Sunset *time* is a solved problem. Sunset *beauty* isn't. This project forecasts how good tonight's sunset will
-look about an hour ahead, and checks itself against webcams and one person's 1-10 ratings.
+Any app can tell you *when* the sun sets. This one forecasts how good it will *look*, from 1 to 10, and messages you
+on Telegram an hour before.
+
+![](figures/best_worst.png)
+*Figure 1. The evenings the model forecast highest (top) and lowest (bottom), one per date. It chose them from weather data
+alone, in weeks it had not been trained on. Images: HPWREN, UC San Diego (CC BY-NC 4.0).*
 
 ## Summary
 
-![](figures/best_worst.png)
-*Figure 1. The five highest and five lowest forecasts, one per date, picked by the forecast alone. The model had not
-seen any evening from those weeks. Images: HPWREN, UC San Diego (CC BY-NC 4.0).*
+- **It works, imperfectly.** Of the evenings it ranked in its top fifth, 21 of 29 were rated 5 or better by a person. In
+  the bottom fifth, 3 of 29 were.
+- **The trick is looking towards the sunset**, up to 400 km away, not just at the sky overhead.
+- **It has only seen one autumn**, almost all in Southern California. Summer fog and the Bay Area are still unproven.
 
-- On weeks it never saw, the forecast correlates with human ratings at **r = 0.63** (95% interval 0.52-0.73).
-  The previous version's hand-tuned formula manages 0.23. Replayed with only the forecast available before sunset, it holds at 0.62.
-- In the top fifth of forecasts, 21 of 29 evenings were rated 5 or better. In the bottom fifth, 3 of 29 were.
-- Looking **along the sun's path**, not just overhead, is what helps most.
-- It is cautious: it rarely forecasts above 6, so read the percentile as well as the score.
-- Evidence so far covers one autumn (late September to late December 2026), almost all in Southern California.
+## 1. What makes a good sunset
 
-## 1. The idea: canvas and gate
+You need two things: a **canvas**, high cloud overhead to catch the color, and an open **gate**, a clear path for the
+light to reach it. Because the Earth is round, light that hits a high cloud above you at sunset has just skimmed the
+ground about 350 km away. A bank of low cloud out there can ruin a sky that looks promising from where you stand.
 
-A vivid sunset needs a *canvas* (mid or high cloud overhead) and a *gate* (a clear path for the light). Light that
-reaches a 10 km-high cloud at sunset skims the Earth about 350 km away, so the weather that matters is far to the west.
-For each evening we sample eight points from 0 to 400 km along the sunset direction, using:
+![](figures/canvas_gate.png)
+*Figure 2. The same high cloud with the gate open and shut. The light's path looks curved because the ground is drawn flat.*
 
-| Source | What it gives |
-|---|---|
-| HRRR forecast, via Open-Meteo | low, middle and high cloud at each point; local humidity, visibility, rain, wind |
-| GOES-18 satellite | cloud cover, top height, ice and thickness, at least 75 minutes before sunset |
-| CAMS, via Open-Meteo | aerosols and dust |
+So for each evening, the model checks clouds, haze and humidity at eight points between you and 400 km towards the
+sunset. The data come from US weather forecasts, a weather satellite and an air-quality model.
 
-## 2. Labels: teaching a computer one person's taste
+## 2. How it learned
 
-We collected 26,020 frames of 3,900 evenings from 43 west-facing HPWREN cameras. One person rated 150 evenings, where
-3 means a plain clear-sky sunset, plus 15 hidden repeats. The repeats agreed at r = 0.95.
+A model needs thousands of examples, and nobody wants to rate thousands of sunsets. So it learned in two steps.
 
-![](figures/labeller.png)
-*Figure 2. Automatic image score against human rating, on dates held out of training (r = 0.72).*
+![](figures/how_it_learns.png)
+*Figure 3. A person teaches the computer to rate photos. Those ratings then teach the forecaster.*
 
-A first scorer, trained on 896 older ratings from a Berkeley camera, looked excellent there (r = 0.80 per frame) but reached
-only 0.35 on these cameras. The current one compares each evening with that camera's usual view.
+One person rated 150 evenings from 43 webcams, where 3 means a plain, clear-sky sunset. The photo rater learned that taste
+well enough to be useful, though it is typically off by about one point. The forecaster never sees a photo of the evening
+it is forecasting, only the weather.
 
-## 3. Does the forecast work?
+## 3. Does it work?
 
-Whole weeks are held out for every camera at once, with a two-day buffer, because neighbouring cameras see the same weather.
+To test it fairly, we hid whole weeks, trained on the rest, and compared forecasts for the hidden weeks with the
+person's own ratings.
+
+![](figures/fifths.png)
+*Figure 4. 145 hidden evenings, sorted from lowest to highest forecast and split into five equal groups. Good sunsets
+cluster in the top group.*
 
 ![](figures/skill.png)
-*Figure 3. Agreement with human ratings on 145 held-out evenings.*
+*Figure 5. How closely each method tracks the person's ratings: 0 is no relationship, 1 is perfect. The black lines show
+the uncertainty.*
 
-![](figures/forecast_vs_human.png)
-*Figure 4. Each held-out evening. The order is useful; the range is squeezed towards the middle.*
-
-**Replay with real-time inputs.** The archived forecasts above are fresher than anything available before sunset. Swapping in
-the HRRR run started about three hours before sunset, which the bot could really have had, gives r = 0.62 (0.49-0.72) on the
-same evenings. Rain, wind and aerosols were not swapped.
+Looking towards the sunset beats looking only overhead, and combining everything does best (0.63, against 0.23 for this
+project's earlier hand-written formula). Repeating the test with a weather forecast issued about three hours before sunset,
+as the bot would have, gave nearly the same result (0.62).
 
 ## 4. The bot
 
-A Telegram bot sends the forecast an hour before sunset and asks for a rating afterwards. Commands: `/now`,
-`/setlocation`, `/stats`, `/stop`. It drops a forecast rather than send it late. Ratings slowly shift the scores towards each
-user's taste. Outside the area covered by GOES-18 it uses the forecast-only model, which is untested there.
+An hour before sunset it sends a score and a one-line reason. About 25 minutes after sunset it asks how it was, and you tap
+a number. Your ratings gradually shift its scores towards your taste.
 
-## Caveats
+Commands: `/now`, `/setlocation`, `/stats`, `/stop`, `/start`.
 
-- One rater, one season, one region. Ninety dates is a small number of independent weather situations.
-- Several scorer and feature variants were compared on the same ratings, so the headline may be slightly optimistic.
-- HPWREN frames expire after about 90 days, so raw images can't be downloaded again later. Derived tables are committed.
+## 5. What it can't do yet
 
-## Reproduce
+- **It plays safe.** It rarely forecasts above 6, so "better than 90% of evenings" says more than the score.
+- **It reflects one person's taste**, over about 90 days of weather. We also tried several versions against the same
+  ratings, so the results above may be slightly flattering.
+- **It needs more seasons.** The webcam images disappear after about 90 days, so a weekly job now saves new ones for retraining.
+
+## For developers
 
 ```bash
-uv sync --extra dev && uv run pytest
-uv run python scripts/evaluate.py        # from the committed tables
-uv run python scripts/train_final.py     # writes data/model.pkl
+pip install -e ".[dev]" && pytest
+python scripts/evaluate.py       # rerun the test from the saved tables
+python scripts/train_final.py    # train the model the bot uses
 ```
 
-From scratch: `python -m sunset.harvest`, `scripts/build_features.py {hrrr,air,goes}`, `scripts/embed_frames.py`,
-`scripts/fit_labeller.py`. The embedding and labelling steps also need `torch` and `open_clip_torch`.
-The bot is `python -m sunset.service`; its settings are listed at the top of that file.
+To rebuild from raw data, run `python -m sunset.harvest`, `scripts/build_features.py {hrrr,air,goes}`, `scripts/embed_frames.py`
+and `scripts/fit_labeller.py`; the last two also need `torch` and `open_clip_torch`. `scripts/make_figures.py` draws the
+figures and needs `matplotlib`. The bot is `python -m sunset.service`, with its settings listed at the top of that file.
+Bot and weekly job both run on Google Cloud.
 
 ## Credits
 
-Webcam data courtesy of HPWREN, University of California San Diego (https://www.hpwren.ucsd.edu/), CC BY-NC 4.0; images
-here were cropped or resized. Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). GOES-18 data: NOAA.
+Webcam images: HPWREN, University of California San Diego (https://www.hpwren.ucsd.edu/), CC BY-NC 4.0, cropped or resized.
+Weather: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), including NOAA HRRR and CAMS data. Satellite: NOAA GOES-18.

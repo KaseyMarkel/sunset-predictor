@@ -109,8 +109,16 @@ def harvest_day(client: Client, cam: dict, day: dt.date, out: Path) -> list[dict
         im.save(folder / name, quality=90)
         rows.append({"cam": cam["cam"], "date": day.isoformat(), "offset_min": off, "epoch": t,
                      "sunset_epoch": int(ss.timestamp()), "file": f"{cam['cam']}/{name}"})
-    marker.write_text(json.dumps(rows))
+    if rows:  # an outage leaves no marker, so the next run tries again
+        marker.write_text(json.dumps(rows))
     return rows
+
+
+def merge(index: Path, rows: list[dict]) -> list[dict]:
+    """Add rows to those already indexed, so frames older than this run's window stay listed."""
+    old = list(csv.DictReader(index.open())) if index.exists() else []
+    by_file = {r["file"]: r for r in old + rows}
+    return sorted(by_file.values(), key=lambda r: (r["date"], r["cam"], int(r["offset_min"])))
 
 
 def main() -> None:
@@ -131,12 +139,16 @@ def main() -> None:
             rows += r
             if i % 100 == 0:
                 print(f"{i}/{len(jobs)} camera-days, {len(rows)} frames, {time.time() - t0:.0f}s", flush=True)
+    rows = merge(a.out / "frames.csv", rows)
     a.out.mkdir(parents=True, exist_ok=True)
     with open(a.out / "frames.csv", "w", newline="") as f:
         w = csv.DictWriter(f, ["cam", "date", "offset_min", "epoch", "sunset_epoch", "file"])
         w.writeheader()
         w.writerows(rows)
-    print(f"DONE {len(rows)} frames", flush=True)
+    newest = max((r["date"] for r in rows), default="none")
+    print(f"DONE {len(rows)} frames, newest {newest}", flush=True)
+    if newest < (today - dt.timedelta(days=7)).isoformat() or newest == "none":
+        raise SystemExit("No frames from the past week: the cameras or the archive layout may have changed")
 
 
 if __name__ == "__main__":

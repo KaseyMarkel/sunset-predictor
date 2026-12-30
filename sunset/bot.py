@@ -157,8 +157,7 @@ class Bot:
                     self.send(chat, self._forecast_text(chat, u, day, ss))
                     u["last_forecast"] = day
                     sent += 1
-                if ss + RATE_AFTER <= now < ss + RATE_AFTER + 4 * WINDOW and u.get("last_ask") != day \
-                        and u.get("last_forecast") == day:
+                if ss + RATE_AFTER <= now < ss + RATE_AFTER + 4 * WINDOW and u.get("last_ask") != day:
                     if f"{chat}|{day}" not in self.s["ratings"]:
                         self.send(chat, "How was the sunset tonight?", markup=buttons("live", day))
                     u["last_ask"] = day

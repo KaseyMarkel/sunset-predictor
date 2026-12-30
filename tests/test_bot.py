@@ -76,3 +76,21 @@ def test_duplicate_webhook_ignored_and_failure_isolated(b):
     b.s["users"]["1"]["tz"] = "Not/AZone"
     _, ss = next_event(b.s["users"]["2"], NOON)
     assert b.tick(ss - LEAD) == 1
+
+
+def test_asks_for_a_rating_once_even_if_the_forecast_failed(b):
+    msg(b, "/start")
+    _, ss = next_event(b.s["users"]["1"], NOON)
+    b.out.clear()
+    assert b.tick(ss + RATE_AFTER) == 1
+    assert "How was" in b.out[0][1] and b.out[0][2]["markup"]
+    assert b.tick(ss + RATE_AFTER + dt.timedelta(minutes=10)) == 0
+
+
+def test_no_reminder_if_already_rated(b):
+    msg(b, "/start")
+    _, ss = next_event(b.s["users"]["1"], NOON)
+    msg(b, "4", now=ss + dt.timedelta(minutes=10))
+    b.out.clear()
+    b.tick(ss + RATE_AFTER)
+    assert b.out == []

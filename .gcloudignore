@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!requirements-bot.txt
+!sunset/
+!sunset/*.py
+!data/
+data/*
+!data/model.pkl

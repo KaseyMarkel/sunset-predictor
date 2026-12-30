@@ -57,6 +57,17 @@ def send(chat, text, photo=None, markup=None):
         raise RuntimeError(f"telegram {r.status_code}: {r.json().get('description')}")
 
 
+def handle(bot, update, now):
+    q = update.get("callback_query")
+    if q:  # stops the spinner on the tapped button; harmless if it fails
+        try:
+            requests.post(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/answerCallbackQuery",
+                          json={"callback_query_id": q["id"]}, timeout=10)
+        except requests.RequestException:
+            pass
+    bot.handle(update, now)
+
+
 def geocode(q: str) -> dict | None:
     name, _, region = (x.strip() for x in q.partition(","))
     r = requests.get("https://geocoding-api.open-meteo.com/v1/search", params={"name": name, "count": 10}, timeout=20)
@@ -101,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         now = dt.datetime.now(dt.timezone.utc)
         if self.path == "/telegram" and self._ok("X-Telegram-Bot-Api-Secret-Token", "WEBHOOK_SECRET"):
-            work = lambda bot: bot.handle(json.loads(body), now)  # noqa: E731
+            work = lambda bot: handle(bot, json.loads(body), now)  # noqa: E731
         elif self.path == "/tick" and self._ok("X-Tick-Secret", "TICK_SECRET"):
             work = lambda bot: bot.tick(now)  # noqa: E731
         else:
@@ -112,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 work(Bot(send, state, forecast, geocode))
             except Exception as e:
-                print(f"{self.path} failed: {type(e).__name__}: {e}", flush=True)
+                print(f"{self.path} failed: {type(e).__name__}", flush=True)
             store.save(state)
         self._reply(200)
 

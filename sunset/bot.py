@@ -14,7 +14,7 @@ WINDOW = dt.timedelta(minutes=30)      # never send a forecast later than this a
 MAX_USERS = 100
 SHRINK = 10                            # ratings needed before a personal offset gets half weight
 HELP = ("I message you an hour before sunset with a forecast, then ask how it was.\n\n"
-        "/now - forecast for tonight\n/setlocation City, Region - move me\n/photo - rate a webcam sunset\n"
+        "/now - forecast for tonight\n/setlocation City, Region - move me\n"
         "/stats - how well I'm doing\n/stop and /start - pause and resume\n\n"
         "You can also just send a number from 1 to 10 after a sunset.")
 
@@ -164,7 +164,7 @@ class Bot:
                     u["last_ask"] = day
                     sent += 1
             except Exception as e:  # one user's failure must not silence the rest
-                print(f"tick failed for one user: {type(e).__name__}: {e}")
+                print(f"tick failed for one user: {type(e).__name__}", flush=True)  # details could hold the token
         return sent
 
     def stats(self, chat: str) -> str:

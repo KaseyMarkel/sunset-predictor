@@ -1,4 +1,8 @@
-"""Raw predictors for every camera-day: python scripts/build_features.py {hrrr|air|goes}"""
+"""Raw predictors for every camera-day: python scripts/build_features.py {hrrr|air|goes}
+
+For older evenings of one camera, add its name and a file of dates; rows are added, never replaced:
+python scripts/build_features.py hrrr tdlln-w-mobo-c dates.txt
+"""
 import datetime as dt
 import json
 import sys
@@ -14,13 +18,27 @@ from sunset.harvest import sunset_utc
 cams = json.load(open("data/cameras.json"))
 today = dt.datetime.now(ZoneInfo("America/Los_Angeles")).date()
 days = [today - dt.timedelta(days=k) for k in range(91, 1, -1)]
+chosen = cams
+if len(sys.argv) > 2:
+    chosen = [c for c in cams if c["cam"] == sys.argv[2]]
+    days = sorted(dt.date.fromisoformat(x) for x in open(sys.argv[3]).read().split())
+
+
+def blocks():
+    """Runs of days spanning at most 15, short enough for one sunset direction."""
+    out = []
+    for d in days:
+        if out and (d - out[-1][0]).days < 15:
+            out[-1].append(d)
+        else:
+            out.append([d])
+    return out
 
 
 def hrrr(cam):
     # The ray swings with the season, so fetch per half-month block with its mid-block azimuth.
     rows = []
-    for i in range(0, len(days), 15):
-        block = days[i:i + 15]
+    for block in blocks():
         pts = ray_points(cam["lat"], cam["lon"], sunset_utc(cam["lat"], cam["lon"], block[len(block) // 2]))
         fr = weather.fetch(weather.FORECAST, [p[1:] for p in pts], block[0], block[-1] + dt.timedelta(days=1),
                            weather.CLOUD_VARS + weather.LOCAL_VARS, models="gfs_hrrr")
@@ -42,14 +60,14 @@ def sat(d):
     cut = min(ss.values()) - features.SAT_LEAD
     grids = features.satellite_grids(cut)
     rows = []
-    for c in cams:
+    for c in chosen:
         pts = ray_points(c["lat"], c["lon"], ss[c["cam"]])
         rows.append({"cam": c["cam"], "date": d, **features.satellite_row(pts, grids)})
     return rows
 
 
 kind = sys.argv[1]
-fn, items, workers = {"hrrr": (hrrr, cams, 3), "air": (air, cams, 3), "goes": (sat, days, 6)}[kind]
+fn, items, workers = {"hrrr": (hrrr, chosen, 3), "air": (air, chosen, 3), "goes": (sat, days, 6)}[kind]
 rows = []
 with ThreadPoolExecutor(workers) as ex:
     for i, r in enumerate(ex.map(fn, items), 1):
@@ -57,5 +75,8 @@ with ThreadPoolExecutor(workers) as ex:
         if i % 10 == 0:
             print(kind, i, "/", len(items), flush=True)
 df = pd.DataFrame(rows)
+if len(sys.argv) > 2:
+    df["date"] = df.date.astype(str)
+    df = pd.concat([pd.read_csv(f"data/features_{kind}.csv"), df]).drop_duplicates(["cam", "date"], keep="first")
 df.to_csv(f"data/features_{kind}.csv", index=False, float_format="%.4g")
 print("DONE", kind, df.shape, "NaN share", round(df.isna().mean().mean(), 3), flush=True)

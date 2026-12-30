@@ -7,3 +7,4 @@ requests==2.34.2
 pillow==13.0.0
 google-cloud-storage
 tzdata
+imageio-ffmpeg==0.8.2

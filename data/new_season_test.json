@@ -1,0 +1,134 @@
+{
+ "new months | photo rater, autumn ratings": {
+  "r": 0.579,
+  "lo": 0.346,
+  "hi": 0.764,
+  "mae": 1.395,
+  "bias": -0.845,
+  "r_gain_lo": -0.016,
+  "r_gain_hi": 0.549,
+  "mae_cut_lo": -0.115,
+  "mae_cut_hi": 0.406
+ },
+ "new months | photo rater, all ratings": {
+  "r": 0.554,
+  "lo": 0.303,
+  "hi": 0.753,
+  "mae": 1.37,
+  "bias": -0.478,
+  "r_gain_lo": -0.05,
+  "r_gain_hi": 0.521,
+  "mae_cut_lo": -0.05,
+  "mae_cut_hi": 0.403
+ },
+ "new months | autumn only (live bot)": {
+  "r": 0.344,
+  "lo": 0.004,
+  "hi": 0.613,
+  "mae": 1.553,
+  "bias": -0.52,
+  "r_gain_lo": 0.0,
+  "r_gain_hi": 0.0,
+  "mae_cut_lo": 0.0,
+  "mae_cut_hi": 0.0
+ },
+ "new months | all evenings, equal": {
+  "r": 0.332,
+  "lo": -0.023,
+  "hi": 0.612,
+  "mae": 1.564,
+  "bias": -0.41,
+  "r_gain_lo": -0.056,
+  "r_gain_hi": 0.024,
+  "mae_cut_lo": -0.053,
+  "mae_cut_hi": 0.028
+ },
+ "new months | all evenings, dates equal": {
+  "r": 0.326,
+  "lo": -0.008,
+  "hi": 0.605,
+  "mae": 1.522,
+  "bias": -0.41,
+  "r_gain_lo": -0.122,
+  "r_gain_hi": 0.092,
+  "mae_cut_lo": -0.053,
+  "mae_cut_hi": 0.115
+ },
+ "new months | all evenings, own ratings x10": {
+  "r": 0.301,
+  "lo": -0.013,
+  "hi": 0.558,
+  "mae": 1.58,
+  "bias": -0.312,
+  "r_gain_lo": -0.152,
+  "r_gain_hi": 0.072,
+  "mae_cut_lo": -0.126,
+  "mae_cut_hi": 0.068
+ },
+ "autumn | photo rater, autumn ratings": {
+  "r": 0.69,
+  "lo": 0.554,
+  "hi": 0.798,
+  "mae": 1.129,
+  "bias": -0.024,
+  "r_gain_lo": -0.057,
+  "r_gain_hi": 0.228,
+  "mae_cut_lo": 0.162,
+  "mae_cut_hi": 0.434
+ },
+ "autumn | photo rater, all ratings": {
+  "r": 0.732,
+  "lo": 0.627,
+  "hi": 0.815,
+  "mae": 1.152,
+  "bias": 0.186,
+  "r_gain_lo": 0.002,
+  "r_gain_hi": 0.265,
+  "mae_cut_lo": 0.129,
+  "mae_cut_hi": 0.421
+ },
+ "autumn | autumn only (live bot)": {
+  "r": 0.604,
+  "lo": 0.471,
+  "hi": 0.713,
+  "mae": 1.421,
+  "bias": 0.004,
+  "r_gain_lo": 0.0,
+  "r_gain_hi": 0.0,
+  "mae_cut_lo": 0.0,
+  "mae_cut_hi": 0.0
+ },
+ "autumn | all evenings, equal": {
+  "r": 0.632,
+  "lo": 0.497,
+  "hi": 0.739,
+  "mae": 1.467,
+  "bias": 0.173,
+  "r_gain_lo": 0.002,
+  "r_gain_hi": 0.06,
+  "mae_cut_lo": -0.078,
+  "mae_cut_hi": -0.012
+ },
+ "autumn | all evenings, dates equal": {
+  "r": 0.631,
+  "lo": 0.483,
+  "hi": 0.75,
+  "mae": 1.515,
+  "bias": 0.244,
+  "r_gain_lo": -0.053,
+  "r_gain_hi": 0.108,
+  "mae_cut_lo": -0.158,
+  "mae_cut_hi": -0.027
+ },
+ "autumn | all evenings, own ratings x10": {
+  "r": 0.643,
+  "lo": 0.493,
+  "hi": 0.758,
+  "mae": 1.437,
+  "bias": 0.186,
+  "r_gain_lo": -0.038,
+  "r_gain_hi": 0.12,
+  "mae_cut_lo": -0.077,
+  "mae_cut_hi": 0.053
+ }
+}

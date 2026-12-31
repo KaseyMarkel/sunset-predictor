@@ -41,6 +41,29 @@ ax.set(ylim=(0, 100), ylabel="% rated 5 or better")
 fig.tight_layout()
 fig.savefig("figures/fifths.png")
 
+# Does it hold up in months it never saw? Correlation with human ratings, resampling whole dates for the interval
+N = pd.read_csv("data/new_season_predictions.csv")
+mon = N.date.str[5:7].astype(int)
+groups = [("Autumn\n(43 cameras)", ~N.new), ("January-April\n(La Jolla)", N.new & (mon < 5)), ("May-September\n(La Jolla)", N.new & (mon >= 5))]
+rng = np.random.default_rng(0)
+fig, ax = plt.subplots(figsize=(7.6, 3.2))
+for i, (lab, q) in enumerate(groups):
+    g = N[q].reset_index(drop=True)
+    hum, p = g.human.values, g["autumn only (live bot)"].values
+    ix = list(g.groupby("date").indices.values())
+    bs = [np.concatenate([ix[k] for k in rng.integers(0, len(ix), len(ix))]) for _ in range(2000)]
+    lo, hi = np.percentile([np.corrcoef(p[b], hum[b])[0, 1] for b in bs], [2.5, 97.5])
+    r = np.corrcoef(p, hum)[0, 1]
+    print(lab.replace("\n", " "), len(g), f"r={r:.2f} ({lo:.2f} to {hi:.2f})")
+    ax.bar(i, r, .55, color=BLUE if i < 2 else "#eb6834")
+    ax.plot([i, i], [lo, hi], color=INK, lw=1.2)
+    ax.text(i + .06, hi + .03, f"{r:.2f}", ha="left")
+ax.axhline(0, color=INK, lw=.8)
+ax.set_xticks(range(3), [g[0] for g in groups], color=INK)
+ax.set(ylim=(-.55, 1), ylabel="Match with human ratings")
+fig.tight_layout()
+fig.savefig("figures/seasons.png")
+
 # Canvas and gate: height above the ground of light that lights a 10 km cloud at sunset, on a round Earth
 x = np.linspace(0, 430, 300)
 D = (2 * 6371 * 10) ** .5  # distance to where that light grazes the ground, about 357 km

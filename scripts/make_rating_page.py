@@ -1,4 +1,8 @@
-"""Self-contained page for rating webcam evenings 1-10 by keyboard. Serve with scripts/rate.py, which saves every rating."""
+"""Self-contained page for rating webcam evenings 1-10 by keyboard. Serve with scripts/rate.py, which saves every rating.
+
+python scripts/make_rating_page.py page.html                      # a spread of dates and cameras
+python scripts/make_rating_page.py page.html camera dates.txt     # exactly these evenings of one camera, shuffled
+"""
 import base64
 import io
 import json
@@ -18,6 +22,8 @@ E["k"] = E.groupby("date").cumcount()
 E["c"] = E.groupby("cam").cumcount()
 E = E.sort_values(["k", "c"], kind="stable").head(N)
 E = pd.concat([E, E.sample(REPEATS, random_state=2)]).sample(frac=1, random_state=3)
+if len(sys.argv) > 2:
+    E = pd.DataFrame({"cam": sys.argv[2], "date": open(sys.argv[3]).read().split()}).sample(frac=1, random_state=3)
 items = []
 for x in E.itertuples():
     strip = Image.new("RGB", (1290, 285))

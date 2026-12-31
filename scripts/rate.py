@@ -1,4 +1,4 @@
-"""Open the rating page and save each rating as it is made: python3 scripts/rate.py"""
+"""Open the rating page and save each rating as it is made: python3 scripts/rate.py [ratings.csv] [port] [page.html]"""
 import csv
 import json
 import re
@@ -7,8 +7,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-PAGE = Path("data/private/rate.html")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+PAGE = Path(ARGS[2] if len(ARGS) > 2 else "data/private/rate.html")
 OUT = Path(ARGS[0] if ARGS else "data/hpwren_ratings.csv")
 PORT = int(ARGS[1]) if len(ARGS) > 1 else 8765
 html = PAGE.read_text()
